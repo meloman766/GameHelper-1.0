@@ -1,4 +1,4 @@
-﻿namespace GameOffsets
+namespace GameOffsets
 {
     public struct StaticOffsetsPatterns
     {
@@ -63,7 +63,13 @@
             // </HowToFindIt>
             new(
                 "AreaChangeCounter",
-                "FF 05 ^ ?? ?? ?? ?? 49 8B 16 44 0F B6 8A"
+                // 1.0 (2026-12-11): the function was recompiled and the `mov rdx, [r14]` right after the
+                // increment became `mov rdx, [r12]` — 49 8B 16 -> 49 8B 14 24. Everything else in the
+                // sequence is unchanged. Re-validated against the 1.0 client: exactly one match
+                // (rva 0x11D1C83) resolving to a plausible counter that already holds a non-zero value.
+                // Old (pre-1.0) pattern, kept for reference:
+                //   FF 05 ^ ?? ?? ?? ?? 49 8B 16 44 0F B6 8A
+                "FF 05 ^ ?? ?? ?? ?? 49 8B 14 24 44 0F B6 8A"
             ),
 
             // <HowToFindIt>

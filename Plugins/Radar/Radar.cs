@@ -38,6 +38,9 @@ namespace Radar
         private const string DeliriumShardBossPath =
             "Metadata/MiscellaneousObjects/Delirium/DeliriumShardBoss";
 
+        // Wild Wisps (Azmeri Wildwood): wisp monsters plus the Azmeri resource pickups.
+        private const string AzmeriObjectPrefix = "Metadata/MiscellaneousObjects/Azmeri/";
+
         // All campaign rune terrain tiles (e.g. GrimTangle_Runestones, and other
         // terrain variants) live under this folder; matching the prefix combines them all.
         private const string RunestoneTgtPrefix = "Metadata/Terrain/Leagues/Expedition/Tiles/CampaignRunes/";
@@ -1051,9 +1054,47 @@ namespace Radar
             }
         }
 
-        private void DrawMapIcons(Vector2 mapCenter, Vector2 trackingPos, float trackingHeight, float iconSizeMultiplier)
+        /// <summary>Draws the small Wild Wisp star used on the minimap and the large map.</summary>
+        private static void DrawWispStar(ImDrawListPtr fgDraw, Vector2 center, string path, float sizeMultiplier)
         {
-            var fgDraw = ImGui.GetWindowDrawList();
+            var radius = Math.Clamp(3.2f * sizeMultiplier, 3f, 7f);
+            fgDraw.AddNgonFilled(center, radius + 1.6f, ImGuiHelper.Color(0, 0, 0, 150), 12);
+            fgDraw.AddNgonFilled(center, radius, WispStarColor(path), 4);
+        }
+
+        private static uint WispStarColor(string modelPath)
+        {
+            if (modelPath.Contains("primal", StringComparison.OrdinalIgnoreCase))
+            {
+                return ImGuiHelper.Color(92, 176, 255, 255);
+            }
+
+            if (modelPath.Contains("warden", StringComparison.OrdinalIgnoreCase))
+            {
+                return ImGuiHelper.Color(255, 224, 64, 255);
+            }
+
+            if (modelPath.Contains("vodoo", StringComparison.OrdinalIgnoreCase) ||
+                modelPath.Contains("voodoo", StringComparison.OrdinalIgnoreCase))
+            {
+                return ImGuiHelper.Color(176, 92, 255, 255);
+            }
+
+            if (modelPath.Contains("sacred", StringComparison.OrdinalIgnoreCase))
+            {
+                return ImGuiHelper.Color(255, 209, 74, 255);
+            }
+
+            if (modelPath.Contains("wild", StringComparison.OrdinalIgnoreCase))
+            {
+                return ImGuiHelper.Color(176, 92, 255, 255);
+            }
+
+            return ImGuiHelper.Color(255, 176, 0, 255);
+        }
+
+        private void DrawMapIcons(Vector2 mapCenter, Vector2 trackingPos, float trackingHeight, float iconSizeMultiplier)
+        {            var fgDraw = ImGui.GetWindowDrawList();
             var currentAreaInstance = Core.States.InGameStateObject.CurrentAreaInstance;
 
             var clipMin = ImGui.GetWindowPos();
@@ -1102,6 +1143,18 @@ namespace Radar
                 var isAzmeriSpiritCandidate = entityValue.Path.StartsWith(
                     RadarSettings.AzmeriSpiritPathPrefix,
                     StringComparison.Ordinal);
+                var isWispMarker = !isAzmeriSpiritCandidate &&
+                    (entityValue.Path.Contains("Wisp", StringComparison.OrdinalIgnoreCase) ||
+                     (entityValue.TryGetComponent<Animated>(out var wispAnim) &&
+                      wispAnim.ModelPath.Contains("wisp_doodads", StringComparison.OrdinalIgnoreCase)));
+
+                // Collected/despawned wisps linger in AwakeEntities for a while - drop them early.
+                if (isWispMarker &&
+                    (!entityValue.IsValid ||
+                     (entityValue.TryGetComponent<Life>(out var wispLife) && !wispLife.IsAlive)))
+                {
+                    continue;
+                }
                 var hasAzmeriMinimapIcon = false;
                 if (isAzmeriSpiritCandidate && entityValue.TryGetComponent<MinimapIcon>(out _))
                 {
@@ -1115,6 +1168,7 @@ namespace Radar
 
                 if (entityValue.EntityState == EntityStates.Useless &&
                     !hasAzmeriMinimapIcon &&
+                    !isWispMarker &&
                     !isLoathsomeMire &&
                     !isDeliriumShardBoss)
                 {
@@ -1136,6 +1190,15 @@ namespace Radar
                 }
 
                 var iconSizeMultiplierVector = Vector2.One * iconSizeMultiplier;
+
+                if (isWispMarker)
+                {
+                    var wispModel = entityValue.TryGetComponent<Animated>(out var markerAnim)
+                        ? markerAnim.ModelPath
+                        : string.Empty;
+                    DrawWispStar(fgDraw, screenPos, wispModel, iconSizeMultiplier);
+                    continue;
+                }
 
                 void DrawIcon(IconPicker icon)
                 {

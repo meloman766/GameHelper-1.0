@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>RegexChecks</RootNamespace>
+    <AssemblyName>RegexChecks</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="..\RegexBuilder.cs" Link="RegexBuilder.cs" />
+    <Compile Include="..\VendorSettings.cs" Link="VendorSettings.cs" />
+    <Compile Include="..\BonusTable.cs" Link="BonusTable.cs" />
+    <Compile Include="..\BonusAutoRules.cs" Link="BonusAutoRules.cs" />
+    <Compile Include="..\DeathTracker.cs" Link="DeathTracker.cs" />
+    <Compile Include="..\IslandTable.cs" Link="IslandTable.cs" />
+  </ItemGroup>
+
+</Project>
